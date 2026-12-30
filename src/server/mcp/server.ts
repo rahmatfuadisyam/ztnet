@@ -6,10 +6,6 @@ import { globalSiteVersion } from "~/utils/global";
 import { AuthorizationType } from "~/types/apiTypes";
 import { decryptAndVerifyToken } from "~/utils/encryption";
 import { checkUserOrganizationRole } from "~/utils/role";
-import {
-	serializeMemberRow,
-	preferredMemberName,
-} from "~/server/api/services/memberService";
 import * as ztController from "~/utils/ztApi";
 import { getFlowRule, setFlowRule } from "~/server/api/services/flowRuleService";
 import {
@@ -20,6 +16,7 @@ import {
 } from "~/server/api/services/memberMcpService";
 import { networkProvisioningFactory } from "~/server/api/services/networkService";
 import {
+	listNetworkMembers,
 	getMemberNotes,
 	getMemberStatusEventsForNetwork,
 	getNetworkDns,
@@ -138,34 +135,18 @@ export function createMcpServer(auth: McpAuthContext) {
 	server.registerTool(
 		"list_network_members",
 		{
-			description: "List members of an accessible personal ZeroTier network.",
+			description:
+				"List members of an accessible personal or organization ZeroTier network. Organization access requires at least READ_ONLY.",
 			inputSchema: { networkId: z.string().describe("ZeroTier network ID") },
 		},
 		async ({ networkId }) => {
 			try {
-				const owned = await prisma.network.findFirst({
-					where: { nwid: networkId, authorId: auth.userId, organizationId: null },
-					select: { nwid: true },
-				});
-				if (!owned) return failure("Network not found or access denied.");
-				const data = await ztController.local_network_and_members(
-					// @ts-expect-error The API helper accepts this minimal authenticated context.
-					contextFor(auth),
-					networkId,
+				return result(
+					await listNetworkMembers(
+						{ prisma, session: { user: { id: auth.userId, email: auth.email } } },
+						networkId,
+					),
 				);
-				const members = await Promise.all(
-					data.members.map(async (member) => {
-						const dbMember = await prisma.network_members.findUnique({
-							where: { id_nwid: { nwid: member.nwid, id: member.id } },
-						});
-						return {
-							...serializeMemberRow(dbMember),
-							...member,
-							name: preferredMemberName(dbMember?.name, member.name),
-						};
-					}),
-				);
-				return result(members);
 			} catch (error) {
 				return failure(error instanceof Error ? error.message : "Unable to list members");
 			}

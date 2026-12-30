@@ -35,7 +35,7 @@ Jangan commit atau membagikan token. Simpan melalui mekanisme secret/environment
 - `create_network`: membuat jaringan personal pada local ZeroTier controller. Parameter `name` opsional; jika tidak diberikan, ZTNET membuat nama otomatis. Fitur personal network dan limit user group tetap diberlakukan. Tool ini tidak membuat jaringan di ZeroTier Central.
 - `list_networks`: jaringan personal milik pengguna terautentikasi.
 - `get_network`: detail dan jumlah member jaringan personal yang dapat diakses.
-- `list_network_members`: daftar member jaringan personal yang dapat diakses.
+- `list_network_members`: daftar member jaringan personal maupun organisasi yang dapat diakses. Untuk jaringan organisasi, pengguna harus memiliki minimal role `READ_ONLY`; akses diverifikasi dari relasi network ke organisasi, bukan dari input klien.
 - `list_organizations`: organisasi yang diikuti pengguna.
 - `list_organization_networks`: jaringan organisasi; memerlukan peran baca minimum.
 - `get_flow_rules`: membaca Flow Rules jaringan personal atau organisasi yang dapat diakses.

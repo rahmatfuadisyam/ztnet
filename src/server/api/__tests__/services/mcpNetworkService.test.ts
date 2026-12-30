@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import {
 	getMemberNotes,
+	listNetworkMembers,
 	getNetworkMetadata,
 	getNetworkRoutes,
 	setMemberNotes,
@@ -13,6 +14,7 @@ import { get_network, network_update } from "~/utils/ztApi";
 import { sendWebhook } from "~/utils/webhook";
 
 jest.mock("~/utils/ztApi", () => ({
+	local_network_and_members: jest.fn().mockResolvedValue({ members: [] }),
 	get_network: jest.fn().mockResolvedValue({
 		routes: [],
 		v4AssignMode: { zt: false },
@@ -47,6 +49,17 @@ test("rejects reads and writes to a different user's network before controller a
 	expect(get_network).not.toHaveBeenCalled();
 	expect(network_update).not.toHaveBeenCalled();
 	expect(sendWebhook).not.toHaveBeenCalled();
+});
+
+test("allows organization members to list network members", async () => {
+	prisma.network.findUnique = jest.fn().mockResolvedValue({
+		authorId: "other",
+		organizationId: "org-1",
+	});
+	prisma.userOrganizationRole.findFirst = jest
+		.fn()
+		.mockResolvedValue({ role: "READ_ONLY" });
+	await expect(listNetworkMembers(ctx, networkId)).resolves.toEqual([]);
 });
 
 test("reads metadata only after access is checked", async () => {

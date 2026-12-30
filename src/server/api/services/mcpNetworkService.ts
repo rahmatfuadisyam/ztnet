@@ -1,4 +1,8 @@
 import { Role } from "@prisma/client";
+import {
+	serializeMemberRow,
+	preferredMemberName,
+} from "~/server/api/services/memberService";
 import type { PrismaClient } from "@prisma/client";
 import { assertOrgNetworkCanBePublic, enforceQuota } from "./organizationQuotaService";
 import type { UserContext } from "~/types/ctx";
@@ -151,6 +155,26 @@ export async function setNetworkMetadata(
 	}
 	await recordNetworkConfigChange(ctx, networkId, organizationId, "metadata", changes);
 	return { networkId, ...changes };
+}
+
+export async function listNetworkMembers(ctx: McpNetworkContext, networkId: string) {
+	await checkNetworkAccess(ctx, networkId, Role.READ_ONLY);
+	const data = await ztController.local_network_and_members(
+		controllerContext(ctx),
+		networkId,
+	);
+	return Promise.all(
+		data.members.map(async (member) => {
+			const dbMember = await ctx.prisma.network_members.findUnique({
+				where: { id_nwid: { nwid: networkId, id: member.id } },
+			});
+			return {
+				...serializeMemberRow(dbMember),
+				...member,
+				name: preferredMemberName(dbMember?.name, member.name),
+			};
+		}),
+	);
 }
 
 export async function getNetworkRoutes(ctx: McpNetworkContext, networkId: string) {

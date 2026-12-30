@@ -33,10 +33,12 @@ services:
       - "9993:9993/udp"
     environment:
       - ZT_OVERRIDE_LOCAL_CONF=true
-      - ZT_ALLOW_MANAGEMENT_FROM=172.31.255.0/29
+      - ZT_ALLOW_MANAGEMENT_FROM=172.16.255.0/29
 
   ztnet:
-    image: sinamics/ztnet:latest
+#    image: sinamics/ztnet:latest
+    image: ztnet:latest
+
     container_name: ztnet
     working_dir: /app
     volumes:
@@ -114,4 +116,4 @@ networks:
     ipam:
       driver: default
       config:
-        - subnet: 172.31.255.0/29
+        - subnet: 172.16.255.0/29

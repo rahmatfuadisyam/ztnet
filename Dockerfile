@@ -29,7 +29,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-RUN SKIP_ENV_VALIDATION=1 npm run build
+
+# Turbopack requires native SWC bindings, which are unavailable on linux/arm64.
+# Webpack works with Next.js' WASM fallback and keeps multi-architecture builds working.
+RUN SKIP_ENV_VALIDATION=1 npm run build:webpack
 
 # Drop files the server does not need
 FROM base AS app
